@@ -1,3 +1,9 @@
+const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const SUPPORTED_MODELS = new Set([
+  "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/meta/llama-4-scout-17b-16e-instruct",
+  "@cf/google/gemma-4-26b-a4b-it",
+]);
 const WEB_SEARCH_HINTS =
   /\b(today|now|current|currently|latest|recent|news|weather|price|score|stock|who is|what is|when did|how much|look up|search|find online|internet|website|online|live|happening|update|waelio\.com|webmd|health|medical|symptom|symptoms|disease|treatment|diagnosis|medicine|drug|drugs|doctor|pain|sleep|diabetes|cancer|allergy|allergies)\b/i;
 const SMALL_TALK = /^(hi|hello|hey|thanks|thank you|ok|okay|bye|good morning|good night)\b/i;
@@ -96,8 +102,10 @@ async function fetchWebContext(prompt: string): Promise<string> {
     const wttrReq = await fetch("https://wttr.in/?format=3", {
       headers: { "User-Agent": "curl/7.68.0" },
     });
-    const wttrText = await wttrReq.text();
-    return `The current weather is ${wttrText}`;
+    const wttrText = (await wttrReq.text()).trim();
+    if (wttrReq.ok && wttrText && !/^\s*<(!doctype|html)/i.test(wttrText)) {
+      return `The current weather is ${wttrText}`;
+    }
   }
 
   const ddgRes = await fetch("https://html.duckduckgo.com/html/", {
@@ -127,8 +135,42 @@ async function fetchWebContext(prompt: string): Promise<string> {
     .join("\n\n");
 }
 
+function jsonError(status: number, message: string): Response {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
+function resolveModel(requested: unknown): string {
+  if (typeof requested === "string" && SUPPORTED_MODELS.has(requested.trim())) {
+    return requested.trim();
+  }
+  return DEFAULT_MODEL;
+}
+
+function extractStreamDelta(parsed: Record<string, unknown>): string {
+  if (typeof parsed.response === "string" && parsed.response.length > 0) {
+    return parsed.response;
+  }
+  const choices = parsed.choices as Array<{ delta?: { content?: string }; message?: { content?: string } }> | undefined;
+  const deltaContent = choices?.[0]?.delta?.content;
+  if (typeof deltaContent === "string" && deltaContent.length > 0) {
+    return deltaContent;
+  }
+  const messageContent = choices?.[0]?.message?.content;
+  if (typeof messageContent === "string" && messageContent.length > 0) {
+    return messageContent;
+  }
+  return "";
+}
+
 export async function onRequestOptions() {
   return new Response(null, {
+    status: 204,
     headers: {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -138,10 +180,55 @@ export async function onRequestOptions() {
   });
 }
 
-export async function onRequestPost(context) {
+export async function onRequest() {
+  return jsonError(405, "Method not allowed. Use POST /run_sse.");
+}
+
+interface StreamLike {
+  getReader?: () => ReadableStreamDefaultReader<Uint8Array>;
+  body?: {
+    getReader?: () => ReadableStreamDefaultReader<Uint8Array>;
+  };
+}
+
+interface PagesContext {
+  request: Request;
+  env: {
+    AI?: {
+      run: (model: string, input: Record<string, unknown>) => Promise<StreamLike | Record<string, unknown>>;
+    };
+  };
+  waitUntil: (promise: Promise<unknown>) => void;
+}
+
+export async function onRequestPost(context: PagesContext) {
   const { request, env } = context;
-  const data = await request.json();
-  const prompt = data.new_message.parts.map((part) => part.text).join("\n");
+
+  let data: {
+    new_message?: { parts?: Array<{ text?: string }> };
+    model?: string;
+  };
+
+  try {
+    data = await request.json();
+  } catch {
+    return jsonError(400, "Invalid JSON request body.");
+  }
+
+  const prompt = (data.new_message?.parts ?? [])
+    .map((part) => part.text ?? "")
+    .join("\n")
+    .trim();
+
+  if (!prompt) {
+    return jsonError(400, "Missing new_message.parts[].text in request body.");
+  }
+
+  if (!env?.AI?.run) {
+    return jsonError(500, "Workers AI binding (AI) is not configured.");
+  }
+
+  const model = resolveModel(data.model);
 
   const systemPrompt = `You are Waelio's personal AI agent with live internet search.
 Wael Wahbeh (Waelio) is a full-stack software engineer.
@@ -171,13 +258,19 @@ CRITICAL INSTRUCTION: Waelio does NOT build cryptocurrency wallets, blockchains,
     ? `${prompt}\n\n[Live web search results]\n${searchContext}\n\nAnswer using the live web search results above when they are relevant. Do not say you lack internet access.`
     : prompt;
 
-  const aiResponseStream = await env.AI.run("@cf/google/gemma-7b-it-lora", {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: finalPrompt },
-    ],
-    stream: true,
-  });
+  let aiResponseStream: StreamLike | Record<string, unknown>;
+  try {
+    aiResponseStream = await env.AI.run(model, {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: finalPrompt },
+      ],
+      stream: true,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Workers AI request failed.";
+    return jsonError(502, `AI model error (${model}): ${message}`);
+  }
 
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
@@ -195,9 +288,26 @@ CRITICAL INSTRUCTION: Waelio does NOT build cryptocurrency wallets, blockchains,
           await writer.write(encoder.encode(`data: ${JSON.stringify(statusEvent)}\n\n`));
         }
 
-        const reader = aiResponseStream.getReader
-          ? aiResponseStream.getReader()
-          : aiResponseStream.body.getReader();
+        const streamLike = aiResponseStream as StreamLike;
+        const reader = streamLike?.getReader
+          ? streamLike.getReader()
+          : streamLike?.body?.getReader?.();
+
+        if (!reader) {
+          const fallbackText =
+            typeof aiResponseStream === "object" && aiResponseStream !== null
+              ? extractStreamDelta(aiResponseStream as Record<string, unknown>)
+              : "";
+          if (fallbackText) {
+            const outEvent = { content: { parts: [{ text: fallbackText }] } };
+            await writer.write(encoder.encode(`data: ${JSON.stringify(outEvent)}\n\n`));
+          } else {
+            const outEvent = { error: "Workers AI returned an unexpected response format." };
+            await writer.write(encoder.encode(`data: ${JSON.stringify(outEvent)}\n\n`));
+          }
+          return;
+        }
+
         const decoder = new TextDecoder();
         let buffer = "";
 
@@ -210,15 +320,16 @@ CRITICAL INSTRUCTION: Waelio does NOT build cryptocurrency wallets, blockchains,
           buffer = lines.pop() || "";
 
           for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const dataStr = line.slice(6).trim();
-              if (dataStr === "[DONE]") continue;
+            if (line.startsWith("data:")) {
+              const dataStr = line.slice(5).trim();
+              if (!dataStr || dataStr === "[DONE]") continue;
 
               try {
-                const parsed = JSON.parse(dataStr);
-                if (parsed.response) {
+                const parsed = JSON.parse(dataStr) as Record<string, unknown>;
+                const token = extractStreamDelta(parsed);
+                if (token) {
                   const outEvent = {
-                    content: { parts: [{ text: parsed.response }] },
+                    content: { parts: [{ text: token }] },
                   };
                   await writer.write(encoder.encode(`data: ${JSON.stringify(outEvent)}\n\n`));
                 }
@@ -229,7 +340,8 @@ CRITICAL INSTRUCTION: Waelio does NOT build cryptocurrency wallets, blockchains,
           }
         }
       } catch (err) {
-        const outEvent = { error: err.message || "AI Error" };
+        const message = err instanceof Error ? err.message : "AI Error";
+        const outEvent = { error: message };
         await writer.write(encoder.encode(`data: ${JSON.stringify(outEvent)}\n\n`));
       } finally {
         await writer.write(encoder.encode("data: [DONE]\n\n"));
@@ -240,7 +352,7 @@ CRITICAL INSTRUCTION: Waelio does NOT build cryptocurrency wallets, blockchains,
 
   return new Response(readable, {
     headers: {
-      "Content-Type": "text/event-stream",
+      "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
       "Access-Control-Allow-Origin": "*",

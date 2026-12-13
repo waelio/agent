@@ -181,16 +181,29 @@ function joinUrl(baseUrl: string, path: string): string {
   return new URL(path.replace(/^\/+/, ""), `${baseUrl.replace(/\/+$/, "")}/`).toString();
 }
 
-function parseBackendError(bodyText: string): string {
-  if (!bodyText.trim()) {
+function isHtmlResponse(bodyText: string, contentType?: string | null): boolean {
+  if (contentType && contentType.toLowerCase().includes("text/html")) {
+    return true;
+  }
+
+  return /^\s*<(!doctype|html)\b/i.test(bodyText);
+}
+
+function parseBackendError(bodyText: string, contentType?: string | null): string {
+  const trimmed = bodyText.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  if (isHtmlResponse(trimmed, contentType)) {
     return "";
   }
 
   try {
-    const payload = JSON.parse(bodyText) as BackendErrorResponse;
+    const payload = JSON.parse(trimmed) as BackendErrorResponse;
     return payload.error?.trim() || payload.detail?.trim() || "";
   } catch {
-    return bodyText.trim();
+    return trimmed;
   }
 }
 
@@ -327,8 +340,8 @@ function extractEventText(event: AgentEvent | undefined): string {
     .join("");
 }
 
-function getFriendlyBackendError(status: number, bodyText: string): string {
-  const detailedMessage = parseBackendError(bodyText);
+function getFriendlyBackendError(status: number, bodyText: string, contentType?: string | null): string {
+  const detailedMessage = parseBackendError(bodyText, contentType);
 
   if (status === 400) {
     return detailedMessage || "The backend rejected that request.";
@@ -393,9 +406,14 @@ async function createSession(backendUrl: string, userId: string): Promise<string
     throw new Error("Couldn't reach the backend. Check the URL and try again.");
   }
 
+  const contentType = response.headers.get("content-type");
   const bodyText = await response.text();
   if (!response.ok) {
-    throw new Error(getFriendlyBackendError(response.status, bodyText));
+    throw new Error(getFriendlyBackendError(response.status, bodyText, contentType));
+  }
+
+  if (isHtmlResponse(bodyText, contentType)) {
+    throw new Error("The backend returned an HTML page instead of a session response.");
   }
 
   let payload: SessionResponse;
@@ -452,9 +470,14 @@ async function generateReply(backendUrl: string, userId: string, sessionId: stri
     throw new Error("Couldn't reach the backend. Check the URL and try again.");
   }
 
+  const contentType = response.headers.get("content-type");
   const bodyText = await response.text();
   if (!response.ok) {
-    throw new Error(getFriendlyBackendError(response.status, bodyText));
+    throw new Error(getFriendlyBackendError(response.status, bodyText, contentType));
+  }
+
+  if (isHtmlResponse(bodyText, contentType)) {
+    throw new Error("The backend returned an HTML page instead of an AI response.");
   }
 
   const events = parseSseEvents(bodyText);

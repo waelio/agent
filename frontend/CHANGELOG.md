@@ -4,6 +4,24 @@ All notable changes to `@waelio/agent` will be documented in this file.
 
 The format is based on Keep a Changelog, and versions in this file track package releases from `frontend/package.json`.
 
+## [0.2.3] - 2026-12-13
+
+### Added
+
+- **Cloudflare Pages `/models` endpoint** — returns active Workers AI models as JSON instead of falling through to `index.html`
+- **Smart auto-scroll** — only auto-scrolls the chat container when the user is already near the bottom
+
+### Changed
+
+- Switched Cloudflare Pages default Workers AI model from deprecated `@cf/google/gemma-7b-it-lora` to `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (with `@cf/meta/llama-4-scout-17b-16e-instruct` and `@cf/google/gemma-4-26b-a4b-it` also selectable)
+- Improved message text selection, copy button visibility, and chat container layout
+
+### Fixed
+
+- Fixed Cloudflare Error 1101 HTML pages being returned from `/run_sse` and rendered raw in the chat UI
+- Added OpenAI-style `choices[0].delta.content` SSE stream parsing and JSON error handling in Pages Functions
+- Hardened frontend response handling to reject HTML error pages and SPA fallbacks cleanly instead of displaying raw HTML as an AI reply
+
 ## [0.2.2] - 2026-06-23
 
 ### Added
