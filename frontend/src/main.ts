@@ -2,7 +2,6 @@ import "./style.css";
 import { setupPwa } from "./pwa";
 
 const APP_NAME = import.meta.env.VITE_AGENT_APP_NAME?.trim() || "@waelio/agent";
-const BACKEND_URL_STORAGE_KEY = "waelio-agent-backend-url";
 const USER_ID_STORAGE_KEY = "waelio-agent-user-id";
 const THEME_STORAGE_KEY = "waelio-agent-theme";
 
@@ -38,68 +37,13 @@ if (toggleBtn) {
   });
 }
 
-type BackendSource = "saved" | "env" | "local" | "unset";
-
 function normalizePathname(pathname: string): string {
   const normalized = pathname.replace(/\/+$/, "");
   return normalized === "" ? "/" : normalized;
 }
 
-function normalizeBackendUrl(value: string): string {
-  const trimmed = value.trim();
-
-  if (!trimmed) {
-    return "";
-  }
-
-  try {
-    const url = new URL(trimmed);
-    return url.toString().replace(/\/+$/, "");
-  } catch {
-    return "";
-  }
-}
-
 function isLocalhost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1";
-}
-
-function readStoredBackendUrl(): string {
-  try {
-    return normalizeBackendUrl(window.localStorage.getItem(BACKEND_URL_STORAGE_KEY) ?? "");
-  } catch {
-    return "";
-  }
-}
-
-function writeStoredBackendUrl(backendUrl: string): void {
-  try {
-    if (backendUrl) {
-      window.localStorage.setItem(BACKEND_URL_STORAGE_KEY, backendUrl);
-    } else {
-      window.localStorage.removeItem(BACKEND_URL_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-function getConfiguredBackend(ignoreSaved = false): { url: string; source: BackendSource } {
-  const savedUrl = ignoreSaved ? "" : readStoredBackendUrl();
-  if (savedUrl) {
-    return { url: savedUrl, source: "saved" };
-  }
-
-  const envUrl = normalizeBackendUrl(import.meta.env.VITE_API_BASE_URL ?? "");
-  if (envUrl) {
-    return { url: envUrl, source: "env" };
-  }
-
-  if (isLocalhost(window.location.hostname)) {
-    return { url: "http://localhost:8000", source: "local" };
-  }
-
-  return { url: "", source: "unset" };
 }
 
 function getOrCreateUserId(): string {
@@ -115,28 +59,6 @@ function getOrCreateUserId(): string {
   } catch {
     return window.crypto.randomUUID();
   }
-}
-
-function getBackendProblem(rawValue: string): string | null {
-  const trimmed = rawValue.trim();
-  if (!trimmed) {
-    return "Enter the backend URL.";
-  }
-
-  if (/\s/.test(trimmed)) {
-    return "Paste the backend URL without spaces or line breaks.";
-  }
-
-  try {
-    const url = new URL(trimmed);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      return "Use an http:// or https:// backend URL.";
-    }
-  } catch {
-    return "Enter a valid absolute backend URL.";
-  }
-
-  return null;
 }
 
 interface AgentPart {
@@ -646,13 +568,6 @@ async function renderChatPage(): Promise<void> {
       ? "Connect a backend to start chatting."
       : defaultComposerPlaceholder;
   };
-
-  const resetChat = (): void => {
-    chat.innerHTML = "";
-    sessionId = "";
-  };
-
-  void resetChat; // suppress unused warning
 
   const setBusyState = (busy: boolean): void => {
     isBusy = busy;

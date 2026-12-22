@@ -3,21 +3,22 @@
 .env.*
 !.env.example
 
-# Python
-.venv/
-__pycache__/
-*.py[cod]
-*.pyo
-.python-version
-
-# Node / frontend
+# Node / workspaces
 node_modules/
 frontend/node_modules/
+server/node_modules/
 frontend/dist/
+server/dist/
 dist/
 
-# ADK runtime artifacts
-.adk/
+# Test artifacts
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
+
+# Wrangler
+.wrangler/
 
 # Editor / OS
 .DS_Store

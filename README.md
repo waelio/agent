@@ -1,27 +1,28 @@
 # waelio agent
 
-`waelio/agent` is a local AI research agent with an installable Vite PWA frontend and a Python FastAPI backend powered by [Ollama](https://ollama.com/).
+`waelio/agent` is a 100% TypeScript AI research agent with an installable Vite PWA frontend and a local TypeScript API server powered by [Ollama](https://ollama.com/).
 
 The repository contains:
 
-- a local Python FastAPI backend (`local_agent.py`)
+- a local TypeScript HTTP/SSE backend (`server/src/index.ts`)
 - a Cloudflare Worker proxy in `backend/` (optional, for deployed frontend requests)
-- a PWA frontend app in `frontend/`
+- a TypeScript PWA frontend app and Cloudflare Pages Functions in `frontend/`
 - Cloudflare Pages-friendly PWA output for the frontend
 
 ---
 
 ## What is in this repo
 
-### Local FastAPI Agent (`local_agent.py`)
+### Local TypeScript Agent (`server/src/index.ts`)
 
-The primary backend connects directly to Ollama — zero cloud cost, fully private.
+The primary local backend runs directly on Node.js 22+ TypeScript with zero runtime dependencies and connects directly to Ollama — zero cloud cost, fully private.
 
 | Endpoint | Method | Description |
 |---|---|---|
 | `/` | GET | Health check |
 | `/health` | GET | Status ping |
 | `/models` | GET | List all locally pulled Ollama models |
+| `/knowledge` | GET | List markdown files in `knowledge/` |
 | `/apps/{app_id}/users/{user_id}/sessions` | POST | Create a session |
 | `/run_sse` | POST | Stream a response from a selected model |
 
@@ -61,17 +62,9 @@ Published as npm package `@waelio/agent`. Built with Vite + TypeScript. Includes
 
 ## Requirements
 
-### Backend
-
-- Python 3.10+
-- Virtual environment in `.venv/`
-- `fastapi`, `uvicorn`, `ollama`
-- [Ollama](https://ollama.com/) installed and running locally
-
-### Frontend
-
 - pnpm
-- Node.js `^20.19.0` or `>=22.12.0`
+- Node.js `>=22.18.0` (native TypeScript execution for `server/`)
+- [Ollama](https://ollama.com/) installed and running locally
 
 ---
 
@@ -85,14 +78,6 @@ From the repository root:
 pnpm install
 ```
 
-Create and activate the Python virtual environment:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
 ### 2. Pull at least one model
 
 ```bash
@@ -104,14 +89,13 @@ ollama pull qwen3:8b
 > find ~/.ollama/models/blobs/ -name "*-partial*" -delete
 > ```
 
-### 3. Run the API backend
+### 3. Run the TypeScript API backend
 
 ```bash
-source .venv/bin/activate
-python local_agent.py
+pnpm api
 ```
 
-This starts the FastAPI server on `http://127.0.0.1:8000`.
+This starts the TypeScript server on `http://127.0.0.1:8000`.
 
 ### 4. Run the frontend
 
@@ -127,8 +111,8 @@ This starts Vite on `http://127.0.0.1:3000`. The frontend auto-connects to `http
 
 ## Frontend deployment on Cloudflare Pages
 
-1. Run your FastAPI backend on a VM or securely expose your local instance
-2. Build the frontend with `VITE_API_BASE_URL` pointing at that backend
+1. Run your TypeScript API backend on a VM, securely expose your local instance, or deploy with Cloudflare Pages Functions (`frontend/functions/`)
+2. Build the frontend with `VITE_API_BASE_URL` pointing at that backend (or omit to use Pages Functions on the same origin)
 3. Deploy `frontend/dist` to Cloudflare Pages
 
 ### Recommended Pages settings

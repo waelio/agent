@@ -233,7 +233,7 @@ export async function onRequestPost(context: PagesContext) {
   const systemPrompt = `You are Waelio's personal AI agent with live internet search.
 Wael Wahbeh (Waelio) is a full-stack software engineer.
 He builds:
-- Agent: A local privacy-first AI assistant using Ollama and FastAPI
+- Agent: A local privacy-first TypeScript AI assistant using Ollama and Cloudflare Workers AI
 - Negotiate: An autonomous AI negotiation engine built as a Cloudflare Worker using Llama 3
 - Siteforge: A persistent, automated website rendering engine on Cloudflare Workers
 - Waelio Toolkit: A Chrome Extension companion tool

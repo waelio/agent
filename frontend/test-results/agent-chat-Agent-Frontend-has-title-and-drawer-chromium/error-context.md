@@ -12,7 +12,7 @@
 # Error details
 
 ```
-Error: browserType.launch: Executable doesn't exist at /var/folders/p8/g6wn9hk10_36h6qpq7vzv1dw0000gp/T/cursor-sandbox-cache/633b6aae441be0978c060cfc1adcbf47/playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-x64/chrome-headless-shell
+Error: browserType.launch: Executable doesn't exist at /Users/waelio/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-x64/chrome-headless-shell
 ╔════════════════════════════════════════════════════════════╗
 ║ Looks like Playwright was just installed or updated.       ║
 ║ Please run the following command to download new browsers: ║

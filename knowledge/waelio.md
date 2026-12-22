@@ -24,7 +24,7 @@ He publishes packages under the `@waelio` npm scope and maintains several open-s
 
 ## Projects
 Waelio is currently working on:
-- **Agent**: A local privacy-first AI assistant using Ollama and FastAPI, with a Vite/PWA frontend (this repository).
+- **Agent**: A local privacy-first TypeScript AI assistant using Ollama and a Vite/PWA frontend (this repository).
 - **Negotiate**: An autonomous AI negotiation engine built as a Cloudflare Worker using Workers AI (Llama 3) and KV storage.
 - **Siteforge**: A persistent, automated website rendering engine on Cloudflare Workers and KV.
 - **Waelio Toolkit**: A Chrome Extension companion tool integrating with the @waelio ecosystem.

@@ -9,7 +9,7 @@
 
 `@waelio/agent` is the PWA frontend package for the waelio local AI project.
 
-It provides the browser UI used to talk to the local Python FastAPI server running open-source models via Ollama.
+It provides the browser UI used to talk to the local TypeScript API server running open-source models via Ollama (or Cloudflare Pages Functions using Workers AI).
 
 - Live app: `https://waelio-agent.pages.dev/`
 - Repository: `https://github.com/waelio/agent`
@@ -17,11 +17,10 @@ It provides the browser UI used to talk to the local Python FastAPI server runni
 
 ## Highlights
 
-- Installable PWA powered by Vite
-- Simple chat UI for a local FastAPI / Ollama backend
-- Backend URL override saved in the browser
+- Installable PWA powered by Vite and TypeScript
+- Simple chat UI for the local TypeScript / Ollama backend or Cloudflare Pages Functions
 - Cloudflare Pages friendly static frontend
-- Designed to run locally with the companion `local_agent.py` service for zero-cost AI
+- Designed to run locally with the companion `server/src/index.ts` service for zero-cost AI
 
 ## Try it quickly
 
@@ -37,10 +36,8 @@ From the repository root:
 
 ```text
 pnpm install
+pnpm api
 pnpm dev
-source .venv/bin/activate
-pip install fastapi uvicorn ollama
-python local_agent.py
 ```
 
 Then open `http://127.0.0.1:3000`.
@@ -75,10 +72,9 @@ Or run the frontend package directly:
 
 ### Backend
 
-Start the local backend API server from the repository root:
+Start the local TypeScript API server from the repository root:
 
-- `source .venv/bin/activate`
-- `python local_agent.py`
+- `pnpm api` (watch mode) or `pnpm start:api`
 
 Then open `http://127.0.0.1:3000`.
 

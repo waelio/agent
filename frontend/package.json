@@ -2,13 +2,12 @@
   "name": "@waelio/agent",
   "version": "0.2.3",
   "private": false,
-  "description": "A high-performance, Cloudflare-ready Progressive Web App (PWA) frontend designed to interface seamlessly with local FastAPI and Ollama backends for an AI-powered researcher agent.",
+  "description": "A high-performance, Cloudflare-ready TypeScript Progressive Web App (PWA) frontend designed to interface seamlessly with local Ollama TypeScript servers and Cloudflare Workers AI.",
   "author": "Wael Wahbeh <wahbehw@gmail.com> (https://waelio.com)",
   "contributors": [
     "Wael Wahbeh <wahbehw@me.com> (https://waelio.com)"
   ],
   "keywords": [
-    "fastapi",
     "agent",
     "cloudflare",
     "cloudflare-pages",
@@ -49,17 +48,19 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "pack:check": "npm pack --dry-run",
     "prepublishOnly": "npm run build && npm run pack:check",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.43.1",
-    "typescript": "^6.0.3",
-    "vite": "^8.0.12",
-    "vite-plugin-pwa": "^1.3.0"
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "dependencies": {
     "workbox-window": "^7.4.1"
