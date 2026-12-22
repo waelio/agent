@@ -146,6 +146,10 @@
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   height: 100dvh;
