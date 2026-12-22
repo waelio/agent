@@ -1,6 +1,6 @@
 {
     "name": "agent-workspace",
-    "version": "0.1.2",
+    "version": "0.3.0",
     "private": false,
     "description": "A TypeScript monorepo workspace for the Waelio Agent ecosystem, housing the Cloudflare-ready PWA frontend, local Ollama TypeScript server, and Cloudflare Worker services.",
     "author": "Wael Wahbeh <wahbehw@gmail.com> (https://waelio.com)",
