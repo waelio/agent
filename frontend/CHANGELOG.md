@@ -4,6 +4,27 @@ All notable changes to `@waelio/agent` will be documented in this file.
 
 The format is based on Keep a Changelog, and versions in this file track package releases from `frontend/package.json`.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- **Native TypeScript local Ollama server** (`server/src/index.ts`) running directly on Node.js 22+ with zero runtime dependencies, replacing `local_agent.py`
+- **Workspace-wide strict TypeScript checking** (`pnpm typecheck`) covering `frontend` (`src`, `functions`, `tests`, configs), `server`, and `backend`
+
+### Changed
+
+- Upgraded toolchain dependencies: TypeScript 7.1, Vite 8.4, `vite-plugin-pwa` 2.0, and Playwright 1.66
+- Updated `frontend` build script to run `tsc --noEmit` before `vite build`
+
+### Fixed
+
+- Enforced `[hidden] { display: none !important; }` in `frontend/src/style.css` so `#form` and `#answer-nav` hide properly on `/social`
+- Removed unused dead code in `frontend/src/main.ts` that broke strict `tsc --noEmit`
+
+### Removed
+
+- Obsolete JavaScript and Python files (`github_wrapper.js`, `frontend/src/counter.js`, `local_agent.py`, `requirements.txt`), unused starter SVGs, duplicate `frontend/package-lock.json`, and committed Playwright reports
+
 ## [0.2.3] - 2026-12-13
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "@waelio/agent-server",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "description": "Local TypeScript HTTP/SSE API server for @waelio/agent powered by Ollama.",
   "type": "module",

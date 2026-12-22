@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/%40waelio%2Fagent?label=npm)](https://www.npmjs.com/package/@waelio/agent)
 [![live demo](https://img.shields.io/badge/demo-live-2563eb)](https://waelio-agent.pages.dev/)
 [![PWA ready](https://img.shields.io/badge/pwa-ready-7c3aed)](https://waelio-agent.pages.dev/)
-[![changelog](https://img.shields.io/badge/changelog-0.1.2-111827)](https://github.com/waelio/agent/blob/default/frontend/CHANGELOG.md)
+[![changelog](https://img.shields.io/badge/changelog-0.3.0-111827)](https://github.com/waelio/agent/blob/default/frontend/CHANGELOG.md)
 
 `@waelio/agent` is the PWA frontend package for the waelio local AI project.
 

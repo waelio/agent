@@ -1,6 +1,6 @@
 {
   "name": "@waelio/agent-worker",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
   "description": "Cloudflare Worker TypeScript API proxy for @waelio/agent.",
   "type": "module",
